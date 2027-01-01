@@ -1,1 +1,143 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PESCA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4f3;color:#17333b;font-family:Arial,sans-serif}
+header{background:#063d46;color:white;padding:22px 18px}
+header h1{margin:0;font-size:29px}
+header p{margin:6px 0 0;color:#c6e8e7}
+main{padding:14px;max-width:650px;margin:auto}
+.card{background:white;border-radius:16px;padding:17px;margin-bottom:14px;box-shadow:0 2px 9px #0000000c}
+button{background:#087e83;color:white;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:bold}
+#map{height:310px;border-radius:13px;overflow:hidden}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#edf6f5;padding:13px;border-radius:12px}
+.metric strong{display:block;font-size:23px;margin-top:8px;color:#087e83}
+.small{color:#60777b;font-size:13px}
+#score{font-size:36px;font-weight:bold;color:#087e83}
+input{padding:12px;border:1px solid #ccc;border-radius:9px;width:100%;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+<h1>🎣 PESCA</h1>
+<p>Tu compañero de pesca en el mar</p>
+</header>
+<main>
+<div class="card">
+<h3>📍 Mi zona de pesca</h3>
+<p id="location">Esperando ubicación GPS...</p>
+<button onclick="gps()">LOCALIZARME</button>
+<div id="map" style="margin-top:14px"></div>
+</div>
+
+<div class="card">
+<h3>🐟 Actividad de peces</h3>
+<div id="score">--</div>
+<strong id="activity">Esperando datos...</strong>
+<p class="small">Estimación orientativa según hora y condiciones meteorológicas. No representa observaciones reales de peces.</p>
+</div>
+
+<div class="card">
+<h3>🌤️ Meteorología</h3>
+<div class="grid">
+<div class="metric">Temperatura<strong id="temp">--</strong></div>
+<div class="metric">Viento<strong id="wind">--</strong></div>
+<div class="metric">Presión<strong id="pressure">--</strong></div>
+<div class="metric">Nubosidad<strong id="cloud">--</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h3>🌊 Condiciones del mar</h3>
+<div class="grid">
+<div class="metric">Oleaje<strong id="wave">--</strong></div>
+<div class="metric">Temperatura del agua<strong id="sea">--</strong></div>
+</div>
+<p class="small" id="marineInfo">Datos marinos sujetos a disponibilidad del servicio.</p>
+</div>
+
+<div class="card">
+<h3>🌙 Mareas</h3>
+<p id="tides">Las predicciones de mareas locales se incorporarán en una siguiente versión. No se mostrarán horarios inventados.</p>
+</div>
+
+<div class="card">
+<h3>📌 Guardar zona de pesca</h3>
+<input id="spot" placeholder="Nombre del pesquero">
+<button style="margin-top:10px" onclick="saveSpot()">GUARDAR</button>
+<div id="spots"></div>
+</div>
+<p class="small" style="text-align:center">PESCA · Aplicación gratuita</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map,marker,lat=42.24,lon=-8.72;
+function init(){
+map=L.map('map').setView([lat,lon],10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+attribution:'© OpenStreetMap'
+}).addTo(map);
+marker=L.marker([lat,lon]).addTo(map).bindPopup('Tu zona de pesca');
+}
+function gps(){
+if(!navigator.geolocation){alert('GPS no disponible');return}
+document.getElementById('location').textContent='Buscando GPS...';
+navigator.geolocation.getCurrentPosition(p=>{
+lat=p.coords.latitude;lon=p.coords.longitude;
+map.setView([lat,lon],13);
+marker.setLatLng([lat,lon]).bindPopup('Estás aquí').openPopup();
+document.getElementById('location').textContent=lat.toFixed(5)+', '+lon.toFixed(5);
+loadWeather();
+},()=>{document.getElementById('location').textContent='No se pudo acceder al GPS. Revisa los permisos de Safari.'},
+{enableHighAccuracy:true,timeout:15000});
+}
+async function loadWeather(){
+try{
+let u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,pressure_msl,cloud_cover,wind_speed_10m&timezone=auto`;
+let r=await fetch(u),d=await r.json(),c=d.current;
+document.getElementById('temp').textContent=c.temperature_2m+' °C';
+document.getElementById('wind').textContent=c.wind_speed_10m+' km/h';
+document.getElementById('pressure').textContent=c.pressure_msl+' hPa';
+document.getElementById('cloud').textContent=c.cloud_cover+' %';
+let score=50;
+let hour=new Date().getHours();
+if(hour<9||hour>19)score+=15;
+if(c.cloud_cover>40)score+=10;
+if(c.wind_speed_10m<20)score+=10;
+if(c.wind_speed_10m>35)score-=20;
+score=Math.max(10,Math.min(90,score));
+document.getElementById('score').textContent=score+'/100';
+document.getElementById('activity').textContent=score>=70?'Actividad estimada alta':score>=45?'Actividad estimada media':'Actividad estimada baja';
+}catch(e){document.getElementById('activity').textContent='Datos no disponibles'}
+try{
+let u=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height,sea_surface_temperature&timezone=auto`;
+let r=await fetch(u),d=await r.json(),c=d.current;
+document.getElementById('wave').textContent=c.wave_height!=null?c.wave_height+' m':'--';
+document.getElementById('sea').textContent=c.sea_surface_temperature!=null?c.sea_surface_temperature+' °C':'--';
+}catch(e){document.getElementById('marineInfo').textContent='Datos del mar no disponibles para esta zona.'}
+}
+function saveSpot(){
+let n=document.getElementById('spot').value.trim();
+if(!n)return;
+let a=JSON.parse(localStorage.getItem('pesca-spots')||'[]');
+a.push({name:n,lat,lon});
+localStorage.setItem('pesca-spots',JSON.stringify(a));
+document.getElementById('spot').value='';
+showSpots();
+}
+function showSpots(){
+let a=JSON.parse(localStorage.getItem('pesca-spots')||'[]');
+document.getElementById('spots').innerHTML=a.map(s=>`<p>📍 ${s.name} <button onclick="map.setView([${s.lat},${s.lon}],14)" style="padding:6px">Ver</button></p>`).join('');
+}
+init();showSpots();loadWeather();
+</script>
+</body>
+</html>
+

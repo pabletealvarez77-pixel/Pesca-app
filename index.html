@@ -64,9 +64,14 @@ input{padding:12px;border:1px solid #ccc;border-radius:9px;width:100%;font-size:
 </div>
 
 <div class="card">
-<h3>🌙 Mareas</h3>
-<p id="tides">Las predicciones de mareas locales se incorporarán en una siguiente versión. No se mostrarán horarios inventados.</p>
+<h3>🌙 Mareas en tu zona</h3>
+<p id="tidePort">Buscando puerto cercano...</p>
+<div id="tides">Cargando predicción oficial...</div>
+<button onclick="loadTides()" style="margin-top:12px">ACTUALIZAR MAREAS</button>
+<p class="small">Fuente: MeteoGalicia</p>
 </div>
+
+
 
 <div class="card">
 <h3>📌 Guardar zona de pesca</h3>
@@ -123,6 +128,79 @@ document.getElementById('wave').textContent=c.wave_height!=null?c.wave_height+' 
 document.getElementById('sea').textContent=c.sea_surface_temperature!=null?c.sea_surface_temperature+' °C':'--';
 }catch(e){document.getElementById('marineInfo').textContent='Datos del mar no disponibles para esta zona.'}
 }
+const tidePorts = [
+ {id:3,name:"Vigo",lat:42.24,lon:-8.72},
+ {id:4,name:"Vilagarcía",lat:42.60,lon:-8.77},
+ {id:13,name:"Pontevedra",lat:42.43,lon:-8.65},
+ {id:15,name:"Marín",lat:42.39,lon:-8.70},
+ {id:11,name:"Ribeira",lat:42.56,lon:-8.99},
+ {id:12,name:"Muros",lat:42.77,lon:-9.06},
+ {id:7,name:"Corcubión",lat:42.94,lon:-9.19},
+ {id:8,name:"Camariñas",lat:43.13,lon:-9.18},
+ {id:9,name:"Corme",lat:43.27,lon:-8.97},
+ {id:1,name:"A Coruña",lat:43.36,lon:-8.41},
+ {id:16,name:"Ferrol",lat:43.48,lon:-8.24},
+ {id:14,name:"Ferrol exterior",lat:43.48,lon:-8.30},
+ {id:10,name:"A Guarda",lat:41.90,lon:-8.87}
+];
+
+function nearestTidePort(){
+ let best=tidePorts[0],distance=Infinity;
+ for(const p of tidePorts){
+  const d=Math.hypot((lat-p.lat)*111,
+    (lon-p.lon)*82);
+  if(d<distance){distance=d;best=p;}
+ }
+ return best;
+}
+
+async function loadTides(){
+ const port=nearestTidePort();
+ document.getElementById('tidePort').textContent=
+   'Puerto seleccionado: '+port.name;
+ const box=document.getElementById('tides');
+ box.textContent='Consultando predicción oficial...';
+ try{
+  const url='https://servizos.meteogalicia.gal/mgrss/predicion/mareas/jsonMareas.action?idPorto='+port.id;
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Servicio no disponible');
+  const json=await response.json();
+
+  let ports=Array.isArray(json)?json:
+    (json.mareas||json.listaMareas||json.prediccion||[]);
+  const entry=ports.find(x=>Number(x.idPorto)===port.id)
+    ||(ports.length===0?json:null);
+
+  if(!entry||!Array.isArray(entry.listaMareas))
+    throw new Error('Formato de datos no reconocido');
+
+  const events=entry.listaMareas.map(m=>({
+   hora:m.hora||'',
+   tipo:m.tipoMarea||(
+    Number(m.idTipoMarea)===1?'Pleamar':'Bajamar'),
+   altura:m.altura
+  })).sort((a,b)=>a.hora.localeCompare(b.hora));
+
+  if(!events.length)throw new Error('No hay mareas disponibles');
+
+  const next=events.find(e=>e.hora>new Date().toTimeString().slice(0,5));
+  box.innerHTML=
+   '<p><b>'+port.name+'</b> · Hoy</p>'+
+   events.map(e=>
+    '<div class="metric" style="margin:8px 0">'+
+    (e.tipo.toLowerCase().includes('plea')?'⬆️':'⬇️')+
+    ' <b>'+e.tipo+'</b>'+
+    '<strong>'+e.hora+'</strong>'+
+    '<span class="small">Altura: '+e.altura+' m</span>'+
+    '</div>'
+   ).join('')+
+   '<p class="small">'+
+   (next?'Próxima marea: '+next.tipo+' a las '+next.hora:
+   'Consulta las mareas del próximo día.')+'</p>';
+ }catch(error){
+  box.textContent='No se pudieron cargar las mareas. Comprueba la conexión o consulta MeteoGalicia.';
+ }
+}
 function saveSpot(){
 let n=document.getElementById('spot').value.trim();
 if(!n)return;
@@ -136,7 +214,7 @@ function showSpots(){
 let a=JSON.parse(localStorage.getItem('pesca-spots')||'[]');
 document.getElementById('spots').innerHTML=a.map(s=>`<p>📍 ${s.name} <button onclick="map.setView([${s.lat},${s.lon}],14)" style="padding:6px">Ver</button></p>`).join('');
 }
-init();showSpots();loadWeather();
+init();showSpots();loadWeather();loadTides();
 </script>
 </body>
 </html>

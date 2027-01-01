@@ -245,7 +245,22 @@ async function loadTides(){
 
   const json=await response.json();
 
-  let candidates=[];
+  
+const candidates = Array.isArray(json.mareas)
+ ? json.mareas
+ : Array.isArray(json.data)
+ ? json.data
+ : Array.isArray(json)
+ ? json
+ : [json];
+
+const entry = candidates.find(x =>
+ Number(x.idPorto) === port.id &&
+ Array.isArray(x.listaMareas)
+) || candidates.find(x =>
+ Array.isArray(x.listaMareas)
+);
+
 
   if(Array.isArray(json)){
    candidates=json;

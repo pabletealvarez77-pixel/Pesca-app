@@ -103,7 +103,55 @@ loadWeather();
 },()=>{document.getElementById('location').textContent='No se pudo acceder al GPS. Revisa los permisos de Safari.'},
 {enableHighAccuracy:true,timeout:15000});
 }
-async function loadWeather(){
+
+async function loadTides(){
+ const port=nearestTidePort();
+ document.getElementById('tidePort').textContent='Puerto seleccionado: '+port.name;
+ const box=document.getElementById('tides');
+ box.textContent='Consultando predicción oficial...';
+
+ try{
+  const url='https://servizos.meteogalicia.gal/mgrss/predicion/mareas/jsonMareas.action?idPorto='+port.id;
+  const response=await fetch(url);
+
+  if(!response.ok) throw new Error('Error HTTP '+response.status);
+
+  const json=await response.json();
+
+  // MeteoGalicia devuelve un objeto con listaMareas
+  let entry=json;
+
+  // Compatibilidad por si devuelve una lista de puertos
+  if(Array.isArray(json)){
+   entry=json.find(x=>Number(x.idPorto)===port.id);
+  }
+
+  if(!entry || !Array.isArray(entry.listaMareas)){
+   throw new Error('Formato de mareas no reconocido');
+  }
+
+  const events=entry.listaMareas.map(m=>({
+   hora:m.hora,
+   tipo:m.tipoMarea || (Number(m.idTipoMarea)===1?'Pleamar':'Bajamar'),
+   altura:m.altura
+  })).sort((a,b)=>a.hora.localeCompare(b.hora));
+
+  if(!events.length) throw new Error('Sin datos');
+
+  box.innerHTML='<p><b>'+port.name+'</b> · Hoy</p>'+
+   events.map(e=>
+    '<div class="metric" style="margin:8px 0">'+
+    (e.tipo.toLowerCase().includes('plea')?'⬆️':'⬇️')+
+    ' <b>'+e.tipo+'</b><strong>'+e.hora+'</strong>'+
+    '<span class="small">Altura: '+e.altura+' m</span></div>'
+   ).join('');
+
+ }catch(error){
+  console.error('Error mareas:',error);
+  box.textContent='No se pudieron cargar las mareas. Error: '+error.message;
+ }
+}
+
 try{
 let u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,pressure_msl,cloud_cover,wind_speed_10m&timezone=auto`;
 let r=await fetch(u),d=await r.json(),c=d.current;

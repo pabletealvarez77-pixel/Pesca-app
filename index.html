@@ -195,14 +195,42 @@ function locate(){
     .bindPopup('📍 Estás aquí').openPopup();
 
    info.textContent='GPS conectado correctamente.';
+   loadSeaTemp();
   },
+  
   function(error){
    info.textContent='No se pudo obtener el GPS. Comprueba los permisos de ubicación.';
   },
   {enableHighAccuracy:true,timeout:15000}
  );
 }
+async function loadSeaTemp(){
+  const box=document.getElementById('seaTemp');
+  if(!box)return;
 
+  box.textContent='Cargando...';
+
+  try{
+    const url=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=sea_surface_temperature`;
+
+    const response=await fetch(url);
+    if(!response.ok) throw new Error('Error al consultar el mar');
+
+    const data=await response.json();
+    const temp=data.current?.sea_surface_temperature;
+
+    if(typeof temp!=='number'){
+      box.textContent='No disponible';
+      return;
+    }
+
+    box.textContent=temp.toFixed(1)+' °C';
+
+  }catch(error){
+    box.textContent='No disponible';
+    console.error(error);
+  }
+}
 function showMoon() {
   const now = new Date();
   const synodicMonth = 29.530588853;

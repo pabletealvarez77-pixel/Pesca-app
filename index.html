@@ -76,6 +76,12 @@ input{
 </div>
 
 <div class="card">
+<h3>🌊 Mareas de Ferrol</h3>
+<p id="tideStatus">Cargando mareas oficiales...</p>
+<div id="tides"></div>
+<button onclick="loadTides()">ACTUALIZAR MAREAS</button>
+<p class="small">Fuente: MeteoGalicia</p>
+</div>
 <h3>📌 Guardar pesquero</h3>
 <input id="spot" placeholder="Nombre del pesquero">
 <button onclick="saveSpot()">GUARDAR UBICACIÓN</button>
@@ -83,8 +89,11 @@ input{
 </div>
 
 <div class="card">
-<h3>🌊 Próximamente</h3>
-<p>Mareas, viento, presión, temperatura y actividad de peces.</p>
+<h3>🌤️ Meteorología</h3>
+<p id="weatherStatus">Cargando el tiempo...</p>
+<div id="weather"></div>
+<button onclick="loadWeather()">ACTUALIZAR TIEMPO</button>
+<p class="small">Fuente: Open-Meteo</p>
 </div>
 
 </main>
@@ -170,6 +179,60 @@ function goSpot(i){
 }
 
 showSpots();
+ async function loadWeather(){
+  const status=document.getElementById('weatherStatus');
+  const box=document.getElementById('weather');
+
+  status.textContent='Consultando el tiempo...';
+
+  try{
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Europe%2FMadrid`;
+
+    const response=await fetch(url);
+    if(!response.ok) throw new Error('Error al consultar el tiempo');
+
+    const data=await response.json();
+    const w=data.current;
+
+    box.innerHTML=`
+      <div class="metric">
+        <strong>🌡️ Temperatura</strong>
+        ${w.temperature_2m} °C
+      </div>
+      <div class="metric">
+        <strong>💨 Viento</strong>
+        ${w.wind_speed_10m} km/h
+      </div>
+      <div class="metric">
+        <strong>🧭 Dirección del viento</strong>
+        ${w.wind_direction_10m}°
+      </div>
+      <div class="metric">
+        <strong>📊 Presión</strong>
+        ${w.pressure_msl} hPa
+      </div>
+      <div class="metric">
+        <strong>☁️ Nubosidad</strong>
+        ${w.cloud_cover} %
+      </div>
+      <div class="metric">
+        <strong>💧 Humedad</strong>
+        ${w.relative_humidity_2m} %
+      </div>
+      <div class="metric">
+        <strong>🌧️ Precipitación</strong>
+        ${w.precipitation} mm
+      </div>
+    `;
+
+    status.textContent='Última actualización: '+w.time.replace('T',' ');
+  }catch(error){
+    status.textContent='No se pudo cargar el tiempo. Pulsa actualizar.';
+    box.textContent='';
+    console.error(error);
+  }
+}
+ loadWeather();
 </script>
 
 </body>

@@ -125,6 +125,13 @@ input{
   <div id="moonInfo">Calculando fase lunar...</div>
 </div>
 
+<div class="card">
+  <h3>📅 Calendario lunar</h3>
+  <p>Próximas fases de la Luna:</p>
+  <div id="moonCalendar">Calculando próximas fases...</div>
+  <p class="small">Fechas y horas aproximadas.</p>
+</div>
+
 
 
 
@@ -225,6 +232,48 @@ function showMoon() {
     '<p><b>' + name + '</b></p>' +
     '<p>Iluminación: ' + illumination.toFixed(0) + '%</p>' +
     '<p>Edad lunar: ' + age.toFixed(1) + ' días</p>';
+}
+
+function showMoonCalendar() {
+  const month = 29.530588853;
+  const newMoon = Date.UTC(2000, 0, 6, 18, 14);
+  const now = Date.now();
+
+  const phases = [
+    {part: 0, name: "Luna nueva", icon: "🌑"},
+    {part: 0.25, name: "Cuarto creciente", icon: "🌓"},
+    {part: 0.5, name: "Luna llena", icon: "🌕"},
+    {part: 0.75, name: "Cuarto menguante", icon: "🌗"}
+  ];
+
+  const cycle = Math.floor((now - newMoon) / (month * 86400000));
+  let events = [];
+
+  for (let k = cycle - 1; k <= cycle + 4; k++) {
+    phases.forEach(p => {
+      const date = new Date(
+        newMoon + (k + p.part) * month * 86400000
+      );
+
+      if (date.getTime() > now) {
+        events.push({...p, date});
+      }
+    });
+  }
+
+  events.sort((a,b) => a.date - b.date);
+
+  document.getElementById("moonCalendar").innerHTML =
+    events.slice(0, 8).map(e => `
+      <div class="metric" style="margin:10px 0">
+        <strong>${e.icon} ${e.name}</strong>
+        <span>${e.date.toLocaleDateString("es-ES", {
+          day:"2-digit", month:"long", year:"numeric"
+        })} · ${e.date.toLocaleTimeString("es-ES", {
+          hour:"2-digit", minute:"2-digit"
+        })}</span>
+      </div>
+    `).join("");
 }
 
 function saveSpot(){
@@ -366,6 +415,8 @@ showSpots();
  loadWeather();
  loadTides();
  showMoon();
+ showMoonCalendar();
+ 
 </script>
 
 </body>

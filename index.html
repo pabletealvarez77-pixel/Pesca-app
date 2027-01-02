@@ -75,13 +75,27 @@ input{
 <div id="map"></div>
 </div>
 
+
 <div class="card">
-<h3>🌊 Mareas de Ferrol</h3>
-<p id="tideStatus">Cargando mareas oficiales...</p>
-<div id="tides"></div>
-<button onclick="loadTides()">ACTUALIZAR MAREAS</button>
-<p class="small">Fuente: MeteoGalicia</p>
+  <h3>🌊 Mareas de Ferrol 2027</h3>
+  <p>Calendario oficial de pleamares y bajamares</p>
+  <iframe
+    src="https://pescadegalicia.gal/mareas/2027/2027%20Ferrol.pdf"
+    width="100%"
+    height="650"
+    style="border:0;border-radius:12px">
+  </iframe>
+  <p>
+    <a href="https://pescadegalicia.gal/mareas/2027/2027%20Ferrol.pdf" target="_blank">
+      Abrir calendario completo
+    </a>
+  </p>
+  <p class="small">Fuente oficial: Xunta de Galicia</p>
 </div>
+
+
+
+
 <h3>📌 Guardar pesquero</h3>
 <input id="spot" placeholder="Nombre del pesquero">
 <button onclick="saveSpot()">GUARDAR UBICACIÓN</button>

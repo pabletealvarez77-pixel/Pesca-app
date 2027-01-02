@@ -232,7 +232,55 @@ showSpots();
     console.error(error);
   }
 }
+ async function loadTides(){
+  const status=document.getElementById('tideStatus');
+  const box=document.getElementById('tides');
+
+  status.textContent='Consultando MeteoGalicia...';
+  box.innerHTML='';
+
+  try{
+    const url='https://servizos.meteogalicia.gal/mgrss/predicion/mareas/jsonMareas.action?idPorto=16';
+    const response=await fetch(url);
+
+    if(!response.ok) throw new Error('Error de conexión');
+
+    const json=await response.json();
+
+    let datos=Array.isArray(json)?json:
+      Array.isArray(json.data)?json.data:
+      json.data?[json.data]:[json];
+
+    const puerto=datos.find(p=>Number(p.idPorto)===16);
+
+    if(!puerto || !Array.isArray(puerto.listaMareas)){
+      throw new Error('No se encontraron datos');
+    }
+
+    const mareas=puerto.listaMareas;
+
+    if(!mareas.length) throw new Error('Sin mareas disponibles');
+
+    box.innerHTML=mareas.map(m=>{
+      const tipo=m.tipoMarea ||
+        (Number(m.idTipoMarea)===1?'Pleamar':'Bajamar');
+
+      return `<div class="metric">
+        <strong>${tipo}</strong>
+        ${m.hora}
+        <br>Altura: ${m.altura} m
+      </div>`;
+    }).join('');
+
+    status.textContent='Predicción oficial de Ferrol';
+
+  }catch(error){
+    status.textContent='No se pudieron cargar las mareas. Pulsa actualizar.';
+    console.error(error);
+  }
+}
  loadWeather();
+ loadTides();
 </script>
 
 </body>

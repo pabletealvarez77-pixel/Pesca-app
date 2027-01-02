@@ -81,6 +81,15 @@ input{
   </div>
   <p class="small">Temperatura superficial del mar</p>
 </div>
+ <div class="card">
+  <h3>🐟 Actividad de los peces</h3>
+  <div id="fishActivity" style="font-size:30px;font-weight:bold">
+    Calculando...
+  </div>
+  <p id="fishAdvice" class="small">
+    Analizando las condiciones del mar...
+  </p>
+</div>
 <div class="card">
   <h3>🌊 Mareas de Ferrol en directo</h3>
   <p>Pleamares, bajamares y alturas oficiales.</p>
@@ -360,6 +369,36 @@ showSpots();
 
     const data=await response.json();
     const w=data.current;
+   const fishBox=document.getElementById('fishActivity');
+const fishAdvice=document.getElementById('fishAdvice');
+
+if(fishBox && fishAdvice){
+  const wind=Number(w.wind_speed_10m);
+  const seaText=document.getElementById('seaTemp').textContent;
+  const sea=parseFloat(seaText.replace(',','.'));
+
+  let score=50;
+
+  if(wind>=5 && wind<=18) score+=20;
+  else if(wind>25) score-=25;
+  else if(wind<2) score-=10;
+
+  if(Number.isFinite(sea)){
+    if(sea>=12 && sea<=22) score+=20;
+    else score-=10;
+  }
+
+  if(score>=65){
+    fishBox.textContent='🟢 ACTIVIDAD ALTA';
+    fishAdvice.textContent='Condiciones favorables para probar la pesca.';
+  }else if(score>=40){
+    fishBox.textContent='🟠 ACTIVIDAD MEDIA';
+    fishAdvice.textContent='Actividad moderada. Prueba distintos cebos y zonas.';
+  }else{
+    fishBox.textContent='🔴 ACTIVIDAD BAJA';
+    fishAdvice.textContent='Condiciones menos favorables en este momento.';
+  }
+}
 
     box.innerHTML=`
       <div class="metric">

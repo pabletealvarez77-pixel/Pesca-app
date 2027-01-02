@@ -119,6 +119,12 @@ input{
     ABRIR TABLA OFICIAL
   </a>
 </div>
+ 
+<div class="card">
+  <h3>🌙 Fase lunar</h3>
+  <div id="moonInfo">Calculando fase lunar...</div>
+</div>
+
 
 
 
@@ -182,6 +188,43 @@ function locate(){
   },
   {enableHighAccuracy:true,timeout:15000}
  );
+}
+
+function showMoon() {
+  const now = new Date();
+  const synodicMonth = 29.530588853;
+  const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14);
+
+  const days = (now.getTime() - knownNewMoon) / 86400000;
+  const phase = ((days / synodicMonth) % 1 + 1) % 1;
+  const age = phase * synodicMonth;
+  const illumination = (1 - Math.cos(2 * Math.PI * phase)) * 50;
+
+  let name, icon;
+
+  if (phase < 0.03 || phase >= 0.97) {
+    name = "Luna nueva"; icon = "🌑";
+  } else if (phase < 0.22) {
+    name = "Luna creciente"; icon = "🌒";
+  } else if (phase < 0.28) {
+    name = "Cuarto creciente"; icon = "🌓";
+  } else if (phase < 0.47) {
+    name = "Gibosa creciente"; icon = "🌔";
+  } else if (phase < 0.53) {
+    name = "Luna llena"; icon = "🌕";
+  } else if (phase < 0.72) {
+    name = "Gibosa menguante"; icon = "🌖";
+  } else if (phase < 0.78) {
+    name = "Cuarto menguante"; icon = "🌗";
+  } else {
+    name = "Luna menguante"; icon = "🌘";
+  }
+
+  document.getElementById("moonInfo").innerHTML =
+    '<div style="font-size:48px">' + icon + '</div>' +
+    '<p><b>' + name + '</b></p>' +
+    '<p>Iluminación: ' + illumination.toFixed(0) + '%</p>' +
+    '<p>Edad lunar: ' + age.toFixed(1) + ' días</p>';
 }
 
 function saveSpot(){
@@ -322,6 +365,7 @@ showSpots();
 }
  loadWeather();
  loadTides();
+ showMoon();
 </script>
 
 </body>
